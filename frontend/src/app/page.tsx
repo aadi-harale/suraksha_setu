@@ -1,3 +1,6 @@
+'use client';
+import { useState } from 'react';
+import { TraceEngine } from '@/lib/trace-engine';
 import Link from 'next/link';
 import { DEMO_CASES } from '@/lib/demo-cases';
 import { ShieldCheck, ArrowRight, PhoneCall, SearchCheck, FolderOpen, ShieldAlert, LockKeyhole, ListChecks, FlaskConical, Mic, Radio } from 'lucide-react';
@@ -6,17 +9,33 @@ const actions=[
  {href:'/check',icon:SearchCheck,kicker:'NOT SURE?',title:'Check a call or message',copy:'Paste a suspicious message or transcript. We highlight warning signs and explain what they may mean.',tone:'border-teal-400/30 bg-teal-400/10',iconColor:'text-teal-300',cta:'Start a check'},
  {href:'/reports',icon:FolderOpen,kicker:'GET ORGANISED',title:'Case workspace',copy:'Explore fictional cases, or track a personal report draft from check through preparation.',tone:'border-sky-400/25 bg-sky-400/10',iconColor:'text-sky-300',cta:'Open my reports'}
 ];
+function ExecutiveDemo(){
+ const [mode,setMode]=useState<'scam'|'normal'>('scam');
+ const [step,setStep]=useState(0);
+ const lines=mode==='scam'?['This is a CBI police officer.','An arrest warrant has been issued against you. You are under digital arrest.','Do not tell your family or lawyer. Stay on video call.','Transfer ₹48,000 as a security deposit immediately.']:['Hello, your card bill is due soon.','Please check your statement in your usual banking app.','You can contact the number printed on your card.','Thank you. Have a good day.'];
+ const transcript=lines.slice(0,step).join(' ');
+ const assessment=(()=>{if(!step)return null;const engine=new TraceEngine();engine.addEvidence({id:'executive-input',caseId:'executive-demo',text:transcript,sourceLabel:'Fictional call',recordedAt:'2026-01-01T00:00:00Z'});return engine.assess('executive-demo');})();
+ const labels:Record<string,string>={authority:'Claimed authority',threat:'Threat or intimidation',isolation:'Isolation',control:'Pressure to stay connected',payment:'Payment demand'};
+ return <section id="executive-demo" className="mx-auto max-w-7xl px-5 py-10 md:px-8"><div className="rounded-3xl border border-teal-400/35 bg-slate-950 p-5 md:p-8">
+ <p className="product-kicker">90-second executive demo · fictional call</p><h2 className="mt-2 text-3xl font-extrabold text-white">Stop fraud before money moves.</h2><p className="mt-3 text-slate-300">Watch the actual TRACE rule engine reassess a conversation as new evidence arrives.</p>
+ <div className="mt-5 flex flex-wrap gap-2">{(['scam','normal'] as const).map(m=><button key={m} type="button" aria-pressed={mode===m} onClick={()=>{setMode(m);setStep(0)}} className={'rounded-xl border px-4 py-3 font-semibold '+(mode===m?'border-teal-300 bg-teal-500/20 text-white':'border-slate-700 text-slate-300')}>{m==='scam'?'Digital arrest scam':'Routine bank reminder'}</button>)}</div>
+ <div className="mt-6 grid gap-5 md:grid-cols-2"><div className="rounded-2xl border border-slate-700 bg-slate-900 p-5"><p className="text-xs font-bold uppercase tracking-widest text-slate-400">Conversation · {step}/4</p><div className="mt-4 min-h-36 space-y-3">{step===0?<p className="text-slate-300">Incoming fictional call. Reveal the first statement to begin.</p>:lines.slice(0,step).map((line,i)=><p key={i} className="rounded-xl bg-slate-800 p-3 text-white">{line}</p>)}</div><div className="mt-5 flex flex-wrap gap-2"><button type="button" onClick={()=>setStep(v=>Math.min(4,v+1))} disabled={step===4} className="product-btn product-btn-primary disabled:opacity-50">{step===0?'Start call':step===4?'Call complete':'Next statement'}<ArrowRight size={17}/></button><button type="button" onClick={()=>setStep(0)} className="product-btn product-btn-secondary">Reset</button></div></div>
+ <div aria-live="polite" className="rounded-2xl border border-slate-700 bg-slate-900 p-5"><p className="text-xs font-bold uppercase tracking-widest text-slate-400">Live rule evaluation</p>{assessment?<><p className="mt-3 text-4xl font-black text-white">{assessment.score}<span className="text-base text-slate-400"> /100</span></p><p className="text-xs text-slate-400">Heuristic score, not fraud probability</p><div className="mt-3 h-2 rounded-full bg-slate-700"><div className={'h-2 rounded-full transition-all '+(assessment.score>=65?'bg-rose-400':'bg-teal-400')} style={{width:Math.max(0,Math.min(100,assessment.score))+'%'}}/></div><div className="mt-4 space-y-2">{assessment.signals.length?assessment.signals.map(sig=><div key={sig.id} className="rounded-lg border border-amber-400/30 p-3"><strong className="text-amber-200">{labels[sig.kind]||sig.kind}</strong><p className="text-sm text-slate-300">{sig.excerpt}</p></div>):<p className="text-sm text-slate-300">No configured cues matched. Caller identity is not verified.</p>}</div><div className="mt-4 rounded-xl bg-teal-500/10 p-4"><strong className="text-teal-200">Recommended intervention</strong><p className="mt-2 text-sm text-white">{assessment.recommendation}</p></div></>:<p className="mt-5 text-slate-300">Waiting for conversation evidence.</p>}</div></div>
+ <p className="mt-5 text-xs leading-5 text-slate-400">Synthetic transcript, actual browser rule evaluation. No telephone interception, payment blocking, audio model inference or official action in this demo.</p><Link href="/listen" className="mt-4 inline-block font-semibold text-teal-200 hover:underline">Try opt-in microphone warnings →</Link>
+ </div></section>;
+}
 export default function HomePage(){return <div className="overflow-hidden">
  <section className="border-b border-slate-800 bg-[radial-gradient(ellipse_at_76%_0%,rgba(15,118,110,.21),transparent_55%)]">
   <div className="mx-auto max-w-7xl px-5 pb-14 pt-14 md:px-8 md:pb-20 md:pt-20">
    <div className="max-w-4xl"><p className="product-kicker mb-5 flex items-center gap-2"><ShieldCheck size={17}/>Cyber-fraud safety assistant · India</p>
     <h1 className="text-4xl font-extrabold leading-[1.13] tracking-tight text-white sm:text-5xl md:text-6xl">Something feels wrong?<br/><span className="text-teal-300">Know what to do next.</span></h1>
     <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-300">Scammers rely on confusion and pressure. Suraksha Setu helps you understand suspicious conversations, choose safer next steps and prepare information for reporting. No complicated dashboard required.</p>
-    <div className="mt-8 flex flex-wrap gap-3"><Link href="/check" className="product-btn product-btn-primary"><SearchCheck size={19}/>Check a suspicious message<ArrowRight size={18}/></Link><Link href="/help" className="product-btn product-btn-secondary"><ShieldAlert size={19}/>I need urgent help</Link></div>
+    <div className="mt-8 flex flex-wrap gap-3"><a href="#executive-demo" className="product-btn product-btn-primary">90-second demo<ArrowRight size={18}/></a><Link href="/check" className="product-btn product-btn-primary"><SearchCheck size={19}/>Check a suspicious message<ArrowRight size={18}/></Link><Link href="/help" className="product-btn product-btn-secondary"><ShieldAlert size={19}/>I need urgent help</Link></div>
    </div>
    <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-3 text-sm text-slate-400"><span className="inline-flex items-center gap-2"><LockKeyhole size={17} className="text-teal-300"/>Risk-rule checks run in your browser</span><span className="inline-flex items-center gap-2"><ListChecks size={17} className="text-teal-300"/>Plain-language guidance</span><span className="inline-flex items-center gap-2"><ShieldCheck size={17} className="text-teal-300"/>No official action claimed</span></div>
   </div>
  </section>
+ <ExecutiveDemo/>
  <section className="mx-auto max-w-7xl px-5 pt-10 md:px-8">
   <div className="flex flex-col gap-5 rounded-2xl border border-teal-400/35 bg-teal-500/10 p-6 md:flex-row md:items-center md:justify-between md:p-7">
    <div className="max-w-2xl"><p className="product-kicker flex items-center gap-2"><Radio size={17}/>Live warning assistant · beta</p><h2 className="mt-2 text-xl font-bold md:text-2xl">Want warning messages while speech is being heard?</h2>
